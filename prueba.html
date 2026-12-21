@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prueba tablet + encoder</title>
+<style>
+  body { font: 17px system-ui, sans-serif; margin: 0; padding: 16px; background: #f4f5f7; color: #111; }
+  h1 { font-size: 22px; margin: 0 0 12px; }
+  .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px #0001; }
+  button { font: inherit; font-weight: 700; padding: 14px 18px; border-radius: 10px; border: 0; background: #1f6feb; color: #fff; margin: 4px 6px 4px 0; }
+  button:disabled { background: #9aa4b2; }
+  button.alt { background: #2da44e; } button.stop { background: #cf222e; }
+  #status { font-weight: 700; }
+  .ok { color: #1a7f37; } .bad { color: #cf222e; }
+  #big { font-size: 64px; font-weight: 800; text-align: center; margin: 6px 0; }
+  table { width: 100%; border-collapse: collapse; } td, th { padding: 6px; border-bottom: 1px solid #eee; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  #log { font: 13px ui-monospace, monospace; white-space: pre-wrap; max-height: 260px; overflow: auto; background: #111; color: #9fe; padding: 10px; border-radius: 8px; }
+  #verdict { font-size: 20px; font-weight: 800; }
+</style>
+</head>
+<body>
+<h1>Prueba: tablet conectada directo al encoder</h1>
+
+<div class="card">
+  <div>Estado: <span id="status">sin conectar</span> · Batería: <span id="batt">–</span></div>
+  <div id="env" style="margin-top:6px"></div>
+  <button id="btnConn">1 · Conectar encoder</button>
+  <button id="btnStart" class="alt" disabled>2 · Empezar serie</button>
+  <button id="btnStop" class="stop" disabled>3 · Terminar serie</button>
+</div>
+
+<div class="card">
+  <div id="verdict">Haz 3 repeticiones después de «Empezar serie».</div>
+  <div id="big">–</div>
+  <table><thead><tr><th>#</th><th>Tipo</th><th>MPV</th><th>V. pico</th><th>Recorrido</th></tr></thead><tbody id="rows"></tbody></table>
+</div>
+
+<div class="card">
+  <b>Registro técnico</b> <button id="btnCopy" style="padding:6px 10px;font-size:14px">Copiar</button>
+  <div id="log"></div>
+</div>
+
+<script>
+const SVC = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
+const REPS = '8bfe4af5-79ad-4858-903a-b670c659b9f2';
+const TEETH = 'beb5483e-36e1-4688-b7f5-eabcd61b26a8';
+const KEY = 'bdd9354f-57be-455a-9756-e4c81a21a526';
+const RELAY = '0311be00-2c80-4ead-81bd-3410a7055abb';
+const BATT = '3f9a766c-c8ed-49ef-a1f4-5ebe4d1a7293';
+const ALPH = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#/()[]{}-_=*+';
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder(), dec8 = new TextDecoder();
+
+function log(m) { const t = new Date().toLocaleTimeString(); $('log').textContent += `[${t}] ${m}\n`; $('log').scrollTop = 1e9; }
+function status(s, cls) { $('status').textContent = s; $('status').className = cls || ''; }
+$('btnCopy').onclick = () => navigator.clipboard?.writeText($('log').textContent).then(() => log('(registro copiado)'));
+
+// ---- entorno ----
+const hasBT = !!navigator.bluetooth;
+$('env').innerHTML = hasBT && window.isSecureContext
+  ? '<span class="ok">✓ Este Chrome permite Bluetooth.</span>'
+  : `<span class="bad">✗ Este navegador no permite Bluetooth aquí (Bluetooth: ${hasBT ? 'sí' : 'no'}, página segura: ${window.isSecureContext ? 'sí' : 'no'}). Revisa el paso del «flag» de Chrome.</span>`;
+log(`Navegador: ${navigator.userAgent}`);
+log(`Bluetooth web: ${hasBT} · contexto seguro: ${window.isSecureContext}`);
+
+// ---- clave (igual que la app oficial) ----
+const rnd = n => Math.floor(Math.random() * n);
+function makeKey() {
+  let t = ''; for (let i = 0; i < 15; i++) t += ALPH[rnd(ALPH.length)];
+  t = t.slice(0, 2) + (7 + rnd(3)) + t.slice(2);
+  t = t.slice(0, 5) + rnd(10) + t.slice(5);
+  t = t.slice(0, 9) + rnd(4) + t.slice(9);
+  return t.slice(0, 15) + 'x' + t.slice(15);
+}
+
+// ---- AES-128-ECB (descifrar) solo con WebCrypto ----
+async function makeEcbDecryptor(keyStr) {
+  const s = crypto.subtle, raw = enc.encode(keyStr);
+  const kCbc = await s.importKey('raw', raw, 'AES-CBC', false, ['decrypt']);
+  const kCtr = await s.importKey('raw', raw, 'AES-CTR', false, ['encrypt']);
+  const E = async b => new Uint8Array(await s.encrypt({ name: 'AES-CTR', counter: b, length: 64 }, kCtr, new Uint8Array(16)));
+  return async bytes => {
+    const out = new Uint8Array(Math.floor(bytes.length / 16) * 16);
+    for (let i = 0; i < out.length; i += 16) {
+      const c = bytes.slice(i, i + 16), y = new Uint8Array(16);
+      for (let j = 0; j < 16; j++) y[j] = 16 ^ c[j];
+      const buf = new Uint8Array(32); buf.set(c); buf.set(await E(y), 16);
+      out.set(new Uint8Array(await s.decrypt({ name: 'AES-CBC', iv: new Uint8Array(16) }, kCbc, buf)).slice(0, 16), i);
+    }
+    return dec8.decode(out).replace(/\0/g, '');
+  };
+}
+
+// ---- lectura de repeticiones (mismo formato que el puente) ----
+function parseRep(s) {
+  const type = s.includes('C') ? 'concentric' : 'eccentric';
+  s = s.replace(/&/g, '');
+  const sp = (x, d) => { const i = x.indexOf(d); return i < 0 ? [x, ''] : [x.slice(0, i), x.slice(i + 1)]; };
+  const [num, a] = sp(s, '*'), [mpv, b] = sp(a, '#'), [rom, c] = sp(b, '$'), [pv, d] = sp(c, '?');
+  const [mv, e] = sp(d, '/'), [pacc, f] = sp(e, type === 'eccentric' ? 'E' : 'C'), [macc, pct] = sp(f, '%');
+  const n = x => x === '' || x == null ? null : Number(x);
+  return { n: parseInt(num.replace('@', '')) || 0, type, mpv: n(mpv), rom: n(rom), pv: n(pv), mv: n(mv), pacc: n(pacc), macc: n(macc), pct: n(pct) };
+}
+
+let dev, gatt, chars = {}, decrypt, setOpen = false, repsBuf = '', teethBuf = '', notifCount = 0, repCount = 0, queue = Promise.resolve();
+
+function onTeeth(t) {
+  if (!setOpen) return;
+  teethBuf += t;
+  if (!teethBuf.includes('&')) return;
+  let vals = teethBuf.split('$').map(x => parseFloat(x.replace(/[@&]/g, ''))).filter(v => !isNaN(v)).slice(1);
+  if (!vals.length) return;
+  const pct = (vals.indexOf(Math.max(...vals)) + 1) / vals.length * 100;
+  const raw = repsBuf + '%' + pct.toFixed(2);
+  repsBuf = ''; teethBuf = '';
+  for (const part of raw.split('^').filter(Boolean)) {
+    try { showRep(parseRep(part)); } catch (e) { log('No pude leer: ' + part); }
+  }
+}
+function showRep(r) {
+  log(`REP ${JSON.stringify(r)}`);
+  if (r.type === 'concentric') { repCount++; $('big').textContent = (r.mpv ?? 0).toFixed(2) + ' m/s'; }
+  const tr = document.createElement('tr');
+  tr.innerHTML = `<td>${r.n}</td><td>${r.type === 'concentric' ? 'subida' : 'bajada'}</td><td>${r.mpv ?? ''}</td><td>${r.pv ?? ''}</td><td>${r.rom ?? ''} cm</td>`;
+  $('rows').prepend(tr);
+  if (repCount >= 1) { $('verdict').innerHTML = '<span class="ok">✓ ¡FUNCIONA! La tablet recibe las repeticiones sin el Mac.</span>'; }
+}
+function handler(which) {
+  return ev => {
+    const bytes = new Uint8Array(ev.target.value.buffer.slice(0));
+    notifCount++;
+    queue = queue.then(async () => {
+      const t = await decrypt(bytes);
+      if (notifCount <= 40) log(`aviso ${which}: ${JSON.stringify(t)}`);
+      if (which === 'reps') { if (setOpen) repsBuf += t; } else onTeeth(t);
+    }).catch(e => log('Error descifrando: ' + e));
+  };
+}
+
+// ---- Plan B: si Chrome no deja recibir avisos, leer el encoder muy seguido ----
+let notifyOk = false, polling = false, pollReads = 0;
+const hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+async function pollLoop() {
+  if (polling) return; polling = true;
+  const last = { reps: '', teeth: '' };
+  log('Plan B: leyendo el encoder continuamente (sin avisos).');
+  while (setOpen && gatt?.connected) {
+    for (const k of ['reps', 'teeth']) {
+      try {
+        const v = await chars[k].readValue(); pollReads++;
+        const b = new Uint8Array(v.buffer.slice(0)), h = hex(b);
+        if (!b.length || h === last[k]) continue;
+        last[k] = h;
+        const t = await decrypt(b);
+        log(`lectura ${k}: ${JSON.stringify(t)}`);
+        if (k === 'reps') for (const part of t.split('^').filter(p => p.includes('*'))) {
+          try { showRep(parseRep(part)); } catch (e) { log('No pude leer: ' + part); }
+        }
+      } catch (e) { log('Error leyendo ' + k + ': ' + e.message); await new Promise(r => setTimeout(r, 300)); }
+    }
+  }
+  polling = false;
+  log(`Plan B detenido (${pollReads} lecturas).`);
+}
+
+async function readBattery() {
+  try { const v = dec8.decode(await chars.batt.readValue()); $('batt').textContent = (v.match(/\d+/g) || ['–']).join('') + ' %'; } catch (e) { log('Batería: ' + e.message); }
+}
+
+$('btnConn').onclick = async () => {
+  try {
+    const base = location.protocol.startsWith('http') ? '' : 'http://localhost:8765';
+    try { await fetch(base + '/api/disconnect', { method: 'POST', mode: 'no-cors' }); log('Le pedí al Mac que suelte el encoder.'); await new Promise(r => setTimeout(r, 3000)); } catch { log('(no pude avisarle al Mac; si el encoder no aparece, desconéctalo en la página normal)'); }
+    status('elige el encoder en la lista…');
+    dev = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'Vit' }, { services: [SVC] }], optionalServices: [SVC] });
+    dev.addEventListener('gattserverdisconnected', () => { status('desconectado', 'bad'); log('Encoder desconectado'); $('btnStart').disabled = $('btnStop').disabled = true; setOpen = false; });
+    status('conectando a ' + dev.name + '…');
+    gatt = await dev.gatt.connect();
+    const svc = await gatt.getPrimaryService(SVC);
+    for (const [k, u] of Object.entries({ reps: REPS, teeth: TEETH, key: KEY, relay: RELAY, batt: BATT })) chars[k] = await svc.getCharacteristic(u);
+    const key = makeKey();
+    decrypt = await makeEcbDecryptor(key.slice(0, -3));
+    await chars.key.writeValueWithResponse(enc.encode(key));
+    log('Clave enviada.');
+    await readBattery();
+    for (const k of ['reps', 'teeth']) {
+      chars[k].addEventListener('characteristicvaluechanged', handler(k));
+      try { await chars[k].startNotifications(); notifyOk = true; log(`Avisos de ${k}: activados normalmente.`); }
+      catch (e) { log(`Avisos de ${k}: Chrome dio error (${e.name}: ${e.message}). Igual sigo escuchando.`); }
+    }
+    status('conectado a ' + dev.name, 'ok');
+    $('btnStart').disabled = false;
+  } catch (e) { status('error: ' + e.message, 'bad'); log('Error al conectar: ' + e.name + ' ' + e.message); }
+};
+
+$('btnStart').onclick = async () => {
+  try {
+    repsBuf = teethBuf = '';
+    await chars.relay.writeValueWithResponse(enc.encode('S20CM!7'));
+    setOpen = true; notifCount = 0;
+    $('btnStart').disabled = true; $('btnStop').disabled = false;
+    $('verdict').textContent = 'Serie abierta: haz 3 repeticiones…';
+    log('Serie abierta.');
+    // (sin plan B: así cualquier aviso que llegue es un aviso real del encoder)
+    setTimeout(() => { if (setOpen && notifCount === 0) log('Ojo: pasaron 15 s y no llegó ningún aviso del encoder. Si ya hiciste repeticiones, esta forma no funciona en esta tablet.'); }, 15000);
+  } catch (e) { log('Error al abrir serie: ' + e.message); }
+};
+
+$('btnStop').onclick = async () => {
+  setOpen = false;
+  try { await chars.relay.writeValueWithResponse(enc.encode('F26/9!7')); } catch (e) { log('Error al cerrar: ' + e.message); }
+  $('btnStart').disabled = false; $('btnStop').disabled = true;
+  log(`Serie cerrada. Avisos recibidos: ${notifCount}. Repeticiones leídas: ${repCount}.`);
+  if (!repCount) $('verdict').innerHTML = `<span class="bad">✗ No llegaron repeticiones (avisos: ${notifCount}). Copia el registro y pégamelo.</span>`;
+  await readBattery();
+};
+</script>
+</body>
+</html>

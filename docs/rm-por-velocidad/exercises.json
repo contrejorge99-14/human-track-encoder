@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "notes": [
+    "mvt = velocidad media con la que se mueve el 1RM (minimal velocity threshold), en m/s, por tipo de velocidad (MV o MPV).",
+    "Con cargas cercanas al 1RM, MV y MPV son practicamente iguales; si falta el valor de un tipo, usar el otro (la funcion de referencia lo hace y avisa).",
+    "generalEquation: %1RM = c2*v^2 + c1*v + c0 (v en m/s del tipo indicado). null = no usar estimacion con una sola carga en ese ejercicio.",
+    "verified=true: valor comprobado en el resumen del articulo citado. verified=false: valor de uso habitual en VBT, revisar con el articulo original antes de publicar.",
+    "bodyweight=true: la carga de la regresion es peso corporal + lastre (ver README seccion 4)."
+  ],
+  "exercises": {
+    "bench_press": {
+      "name": "Press banca",
+      "bodyweight": false,
+      "mvt": {
+        "MPV": { "value": 0.16, "sd": 0.04, "verified": true, "source": "gonzalez-badillo-2010" },
+        "MV": { "value": 0.17, "verified": false, "source": "consenso VBT" }
+      },
+      "generalEquation": {
+        "velocityType": "MPV",
+        "c2": 8.4326, "c1": -73.501, "c0": 112.33,
+        "r2": 0.98,
+        "verified": false,
+        "source": "gonzalez-badillo-2010",
+        "note": "Coeficientes de uso habitual atribuidos a este estudio; comprobar con el articulo."
+      },
+      "protocol": {
+        "startLoadHint": "30-40 %1RM aprox. (o la barra sola + 10-20 kg)",
+        "suggestedIncrementKg": [10, 5, 2.5],
+        "fastThreshold": 1.0,
+        "heavyThreshold": 0.5,
+        "stopVelocity": 0.45,
+        "minVelocitySpread": 0.5,
+        "validVelocityRange": [0.1, 1.8],
+        "techniqueCue": "Pausa breve de ~1 s en el pecho, sin rebote; gluteos en el banco."
+      }
+    },
+    "back_squat": {
+      "name": "Sentadilla completa (trasera)",
+      "bodyweight": false,
+      "mvt": {
+        "MPV": { "value": 0.32, "sd": 0.03, "verified": false, "source": "sanchez-medina-2017", "note": "El resumen no esta disponible en PubMed; 0.30 m/s (MPV) se usa tambien como MVT general (Sevilla-Arrabal 2026)." },
+        "MV": { "value": 0.32, "verified": false, "source": "consenso VBT" }
+      },
+      "generalEquation": {
+        "velocityType": "MPV",
+        "c2": -5.961, "c1": -50.71, "c0": 117.0,
+        "verified": false,
+        "source": "sanchez-medina-2017",
+        "note": "Coeficientes de uso habitual atribuidos a este estudio; comprobar con el articulo."
+      },
+      "protocol": {
+        "startLoadHint": "40-50 %1RM aprox.",
+        "suggestedIncrementKg": [20, 10, 5],
+        "fastThreshold": 1.1,
+        "heavyThreshold": 0.7,
+        "stopVelocity": 0.6,
+        "minVelocitySpread": 0.5,
+        "validVelocityRange": [0.2, 1.8],
+        "techniqueCue": "Profundidad completa siempre igual; bajar controlado, subir lo mas rapido posible."
+      }
+    },
+    "deadlift": {
+      "name": "Peso muerto convencional",
+      "bodyweight": false,
+      "mvt": {
+        "MV": { "value": 0.24, "sd": 0.03, "verified": true, "source": "moran-navarro-2021" },
+        "MPV": { "value": 0.24, "verified": false, "source": "igual a MV cerca del 1RM" }
+      },
+      "generalEquation": null,
+      "generalEquationNote": "Los perfiles individuales son claramente mejores que las ecuaciones generales (Benavides-Ubric 2020): usar solo el test completo.",
+      "protocol": {
+        "startLoadHint": "40-50 %1RM aprox.",
+        "suggestedIncrementKg": [20, 10, 5],
+        "fastThreshold": 0.9,
+        "heavyThreshold": 0.55,
+        "stopVelocity": 0.5,
+        "minVelocitySpread": 0.45,
+        "validVelocityRange": [0.15, 1.6],
+        "techniqueCue": "Cada repeticion parte del suelo con parada completa (sin rebote)."
+      }
+    },
+    "hip_thrust": {
+      "name": "Hip thrust con barra",
+      "bodyweight": false,
+      "mvt": {
+        "MV": { "value": 0.25, "sd": 0.03, "verified": true, "source": "de-hoyo-2021" },
+        "MPV": { "value": 0.25, "verified": false, "source": "igual a MV cerca del 1RM" }
+      },
+      "generalEquation": null,
+      "generalEquationNote": "El estudio publica un modelo con SEE ~7 %1RM; preferir el perfil individual.",
+      "protocol": {
+        "startLoadHint": "40-50 %1RM aprox.",
+        "suggestedIncrementKg": [20, 10, 5],
+        "fastThreshold": 0.9,
+        "heavyThreshold": 0.55,
+        "stopVelocity": 0.5,
+        "minVelocitySpread": 0.4,
+        "validVelocityRange": [0.15, 1.6],
+        "techniqueCue": "Misma altura del banco y posicion de pies; extension completa de cadera arriba."
+      }
+    },
+    "pull_up": {
+      "name": "Dominadas (pull-up, prono)",
+      "bodyweight": true,
+      "mvt": {
+        "MPV": { "value": 0.20, "sd": 0.05, "verified": true, "source": "sanchez-moreno-2017" },
+        "MV": { "value": 0.20, "verified": false, "source": "igual a MPV cerca del 1RM" }
+      },
+      "generalEquation": null,
+      "generalEquationNote": "Existe ecuacion general en el estudio (r = -0.96) pero no se incluye aqui sin verificar coeficientes; usar test completo.",
+      "protocol": {
+        "startLoadHint": "Peso corporal sin lastre",
+        "suggestedIncrementKg": [10, 5, 2.5],
+        "fastThreshold": 0.9,
+        "heavyThreshold": 0.5,
+        "stopVelocity": 0.45,
+        "minVelocitySpread": 0.4,
+        "validVelocityRange": [0.1, 1.6],
+        "techniqueCue": "Desde brazos totalmente extendidos (pausa abajo) hasta barbilla por encima de la barra; sin kipping."
+      }
+    },
+    "overhead_press": {
+      "name": "Press militar de pie (extra)",
+      "bodyweight": false,
+      "mvt": {
+        "MV": { "value": 0.19, "verified": false, "source": "consenso VBT" }
+      },
+      "generalEquation": null,
+      "protocol": {
+        "startLoadHint": "30-40 %1RM aprox.",
+        "suggestedIncrementKg": [5, 2.5],
+        "fastThreshold": 1.0,
+        "heavyThreshold": 0.5,
+        "stopVelocity": 0.45,
+        "minVelocitySpread": 0.45,
+        "validVelocityRange": [0.1, 1.8],
+        "techniqueCue": "Sin impulso de piernas."
+      }
+    },
+    "prone_bench_pull": {
+      "name": "Remo tumbado en banco (extra)",
+      "bodyweight": false,
+      "mvt": {
+        "MPV": { "value": 0.50, "verified": false, "source": "consenso VBT (Sanchez-Medina 2014)" }
+      },
+      "generalEquation": null,
+      "protocol": {
+        "startLoadHint": "40 %1RM aprox.",
+        "suggestedIncrementKg": [10, 5, 2.5],
+        "fastThreshold": 1.3,
+        "heavyThreshold": 0.85,
+        "stopVelocity": 0.8,
+        "minVelocitySpread": 0.4,
+        "validVelocityRange": [0.3, 2.0],
+        "techniqueCue": "La barra toca el banco en cada repeticion."
+      }
+    },
+    "leg_press": {
+      "name": "Prensa de piernas (extra)",
+      "bodyweight": false,
+      "mvt": {
+        "MV": { "value": 0.24, "verified": true, "source": "diez-fernandez-2023", "note": "Estudio en mujeres supervivientes de cancer de mama; usar con cautela en otras poblaciones." }
+      },
+      "generalEquation": null,
+      "protocol": {
+        "startLoadHint": "40-50 %1RM aprox.",
+        "suggestedIncrementKg": [20, 10],
+        "fastThreshold": 0.9,
+        "heavyThreshold": 0.5,
+        "stopVelocity": 0.45,
+        "minVelocitySpread": 0.4,
+        "validVelocityRange": [0.15, 1.6],
+        "techniqueCue": "Mismo rango de movimiento y posicion de pies."
+      }
+    }
+  },
+  "sources": {
+    "gonzalez-badillo-2010": "Gonzalez-Badillo & Sanchez-Medina, Int J Sports Med 2010;31:347-52. doi:10.1055/s-0030-1248333",
+    "sanchez-medina-2017": "Sanchez-Medina et al., Sports Med Int Open 2017;1:E80-E88. doi:10.1055/s-0043-102933",
+    "sanchez-moreno-2017": "Sanchez-Moreno et al., IJSPP 2017;12:1378-84. doi:10.1123/ijspp.2016-0791",
+    "moran-navarro-2021": "Moran-Navarro et al., Eur J Sport Sci 2021;21:678-84. doi:10.1080/17461391.2020.1785017",
+    "de-hoyo-2021": "de Hoyo et al., JSCR 2021;35:2075-81. doi:10.1519/JSC.0000000000003159",
+    "diez-fernandez-2023": "Diez-Fernandez et al., PeerJ 2023;11:e16175. doi:10.7717/peerj.16175"
+  }
+}

@@ -1,0 +1,14 @@
+# Datos de atletas, registros, fotos, voz y credenciales (nunca al repo)
+datos/
+# Apps armadas (Encoder.apk trae datos de atletas) y la llave de firma
+*.apk
+*.idsig
+android/out/
+*.keystore
+# Clips de video de terceros: se quedan solo en tu equipo
+media/soyotro.mp4
+media/nau.mp4
+# Entorno de Python
+.venv/
+__pycache__/
+.DS_Store
