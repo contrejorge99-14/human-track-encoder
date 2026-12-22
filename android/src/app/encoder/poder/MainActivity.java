@@ -398,9 +398,15 @@ public class MainActivity extends Activity {
         double pct = (imax + 1) * 100.0 / vals.size();
         String raw = repsBuf + "%" + String.format(Locale.US, "%.2f", pct);
         repsBuf.setLength(0); teethBuf.setLength(0);
-        for (String part : raw.split("\\^")) {
+        String[] parts = raw.split("\\^");
+        for (int i = 0; i < parts.length; i++) {
+            String part = parts[i];
             if (part.isEmpty()) continue;
-            try { emitRep(parseRep(part)); } catch (Exception e) { log("No pude leer una repetición: " + part); }
+            try {
+                JSONObject rep = parseRep(part);
+                if (i == parts.length - 1) rep.put("vel", new org.json.JSONArray(vals));   // para la curva de fuerza
+                emitRep(rep);
+            } catch (Exception e) { log("No pude leer una repetición: " + part); }
         }
     }
 

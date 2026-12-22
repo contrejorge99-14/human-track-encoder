@@ -156,11 +156,14 @@ class Encoder:
         pct = (vals.index(max(vals)) + 1) / len(vals) * 100
         raw = self.reps_buf + "%%%.2f" % pct
         self.reps_buf = ""; self.teeth_buf = ""
-        for part in (p for p in raw.split("^") if p):
+        parts = [p for p in raw.split("^") if p]
+        for i, part in enumerate(parts):
             try:
                 rep = parse_rep(part)
+                if i == len(parts) - 1:
+                    rep["vel"] = vals      # velocidades dentro de la repetición: con esto la página arma la curva de fuerza
                 self.emit(type="rep", rep=rep)
-                print("REP", rep, flush=True)
+                print("REP", {k: v for k, v in rep.items() if k != "vel"}, flush=True)
             except Exception as e:
                 self.log("No pude leer una repetición: %r (%s)" % (part, e))
 
@@ -367,7 +370,7 @@ def complete_from_server(s):
     for _, data in enc.recent:
         ev = json.loads(data)
         if ev.get("setId") == sid and ev.get("rep"):
-            mine.append(ev["rep"])
+            mine.append({k: v for k, v in ev["rep"].items() if k != "vel"})
     detail = s.get("detail") or []
     keep_ecc = any(r.get("type") == "eccentric" for r in detail)
     mine = [r for r in mine if r.get("type") == "concentric" or keep_ecc]

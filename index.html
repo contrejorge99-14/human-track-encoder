@@ -68,8 +68,8 @@
   .tabs button.on { background:var(--acc); color:#fff; }
   #athSel, #btnQuickAth, #quickAth, #btnCal, #btnRm { display:none !important; }
   body.m-train #cRm, body.m-train #cCal { display:none; }
-  body.m-rm #tiles, body.m-rm #cPlot, body.m-rm #cMore, body.m-rm #cCal { display:none; }
-  body.m-cal #cSet, body.m-cal #tiles, body.m-cal #cPlot, body.m-cal #cMore, body.m-cal #cRm { display:none; }
+  body.m-rm #tiles, body.m-rm #cPlot, body.m-rm #cForce, body.m-rm #cMore, body.m-rm #cCal { display:none; }
+  body.m-cal #cSet, body.m-cal #tiles, body.m-cal #cPlot, body.m-cal #cForce, body.m-cal #cMore, body.m-cal #cRm { display:none; }
   /* ===== Human Track ===== */
   :root { --navy:#1F2A4A; --amber:#F0A000; --flame:#FF5A1F; --teal:#1E9BB0; --cream:#F0EBE4;
     --deep:#18213D; --field:#141B33; --sec:#2B3760; --bg:#141B33; --card:#1F2A4A; --line:#2F3B63; --tx:#F0EBE4; --mut:#9AA3BF;
@@ -281,6 +281,25 @@
     <div style="overflow-x:auto"><table style="margin-top:12px"><thead id="repHead"></thead><tbody id="repRows"></tbody></table></div>
   </div>
 
+  <div class="card" id="cForce">
+    <h2>Curva fuerza-tiempo</h2>
+    <div class="row">
+      <label>Repetición <select id="fcRep"></select></label>
+      <label>Masa que se mueve <select id="fcPct"><option value="0">Solo la carga</option><option value="90">Carga + 90 % del peso corporal</option><option value="100">Carga + 100 % del peso corporal</option></select></label>
+      <button id="fcCsv" class="sec" disabled>CSV de la curva</button>
+    </div>
+    <div id="fcMsg" class="mut" style="margin-top:10px"></div>
+    <div id="fcBody" style="display:none">
+      <div class="kpis" id="fcTiles" style="margin-top:10px"></div>
+      <div class="mut" style="margin:12px 0 4px">Fuerza (N)</div>
+      <canvas id="fcF" style="height:240px;touch-action:pan-y"></canvas>
+      <div class="mut" style="margin:10px 0 4px">Velocidad (m/s)</div>
+      <canvas id="fcV" style="height:130px;touch-action:pan-y"></canvas>
+      <div class="mut" id="fcRead" style="margin-top:8px;min-height:20px"></div>
+      <div class="mut" style="margin-top:4px">Fuerza estimada: masa × (aceleración + 9,81). No mide fuerza sin movimiento, y no vale con bandas, cadenas o poleas.</div>
+    </div>
+  </div>
+
   <details class="card" id="cMore">
     <summary>Más opciones · serie, atletas, voz, historial</summary>
 
@@ -478,7 +497,7 @@ function onStatus(ev) {
   setStatus(txt, connected ? 'ok' : ev.status === 'desconectado' ? 'warn' : 'mut');
   $('batt').textContent = ev.battery ? '· Batería ' + ev.battery + ' %' : '';
   if (!ev.setOpen && setOpen) finishSet();
-  if (ev.setOpen && !setOpen) { reps = []; lastEcc = null; fatShown = false; setNo++; setOpen = true; curSetId = ev.setId; $('setInfo').textContent = 'Serie ' + setNo + ' en curso…'; render(); }
+  if (ev.setOpen && !setOpen) { reps = []; fcFrozen = null; lastEcc = null; fatShown = false; setNo++; setOpen = true; curSetId = ev.setId; $('setInfo').textContent = 'Serie ' + setNo + ' en curso…'; render(); }
   if (ev.setOpen) curSetId = ev.setId;
   updateButtons();
 }
@@ -531,6 +550,97 @@ function lossOf() { const w = reps.filter(r => watched(r) && metricVal(r) != nul
 // Índice de aceleración = velocidad pico / tiempo hasta el pico (m/s²)
 const accIdx = r => r && r.pv && r.ttp ? r.pv / (r.ttp / 1000) : null;
 const f2 = x => x == null ? '—' : x.toFixed(2), f0 = x => x == null ? '—' : x.toFixed(0);
+
+// ---- Curva fuerza-tiempo ----
+// El encoder manda, por repetición, una lista de velocidades sin decir cada cuánto las toma. Se deduce con los datos
+// que él mismo informa: si van a tiempos iguales, su promedio simple es la vel. media; si van a distancias iguales, lo es el armónico.
+const FC_G = 9.81, FC_FS = 200, FC_HZ = 10;
+let fcSel = null, fcHover = null, fcFrozen = null;   // fcFrozen: carga y peso corporal con que terminó la serie (cambiar la carga para la próxima no la toca)
+function fcLowpass(x, fs, fc) {   // Butterworth de orden 2, ida y vuelta (sin desfase)
+  const n = x.length, pad = Math.min(n - 1, Math.ceil(fs / fc)), e = [];
+  for (let i = pad; i > 0; i--) e.push(2 * x[0] - x[i]);
+  e.push(...x);
+  for (let i = 1; i <= pad; i++) e.push(2 * x[n - 1] - x[n - 1 - i]);
+  const k = Math.tan(Math.PI * fc / fs), d = 1 + Math.SQRT2 * k + k * k, b0 = k * k / d, a1 = 2 * (k * k - 1) / d, a2 = (1 - Math.SQRT2 * k + k * k) / d;
+  const pass = u => { let x1 = u[0], x2 = u[0], y1 = u[0], y2 = u[0]; return u.map(v => { const y = b0 * (v + 2 * x1 + x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = y; return y; }); };
+  return pass(pass(e).reverse()).reverse().slice(pad, pad + n);
+}
+function fcCurve(r, mass) {   // -> { t, v, F, ... } o { error }
+  const raw = (r?.vel || []).map(Math.abs).filter(Number.isFinite), n = raw.length;
+  if (!n) return { error: 'Esta repetición llegó sin el detalle de velocidad.' };
+  if (n < 8) return { error: 'El encoder mandó solo ' + n + ' puntos en esta repetición: no alcanza para una curva.' };
+  if (!(r.mv > 0 && r.rom > 0 && r.pv > 0)) return { error: 'Faltan la velocidad o el recorrido de esta repetición.' };
+  const k = r.pv / Math.max(...raw), v0 = raw.map(x => x * k), T = r.rom / 100 / r.mv, floor = r.pv * .02;
+  const inv = v0.map(x => 1 / Math.max(x, floor)), sumInv = inv.reduce((a, b) => a + b, 0);
+  const eT = Math.abs(Math.log(v0.reduce((a, b) => a + b, 0) / n / r.mv)), eD = Math.abs(Math.log(n / sumInv / r.mv));
+  if (Math.min(eT, eD) > .15) return { error: 'Las velocidades recibidas no calzan con la velocidad media del encoder: no muestro una curva que podría estar mala. Guarda el CSV para revisarla.', v0 };
+  const mode = eT <= eD ? 'tiempo' : 'distancia', t0 = []; let acc = 0;
+  for (let i = 0; i < n; i++) { const dt = mode === 'tiempo' ? T / n : inv[i] / sumInv * T; t0.push(acc + dt / 2); acc += dt; }
+  const m = Math.floor((t0[n - 1] - t0[0]) * FC_FS) + 1; if (m < 8) return { error: 'La repetición es demasiado corta para una curva.', v0 };
+  const t = [], u = []; let j = 0;
+  for (let i = 0; i < m; i++) { const q = t0[0] + i / FC_FS; while (j < n - 2 && t0[j + 1] < q) j++; t.push(q); u.push(v0[j] + (v0[j + 1] - v0[j]) * (q - t0[j]) / (t0[j + 1] - t0[j])); }
+  const v = fcLowpass(u, FC_FS, FC_HZ), dir = r.type === 'eccentric' ? -1 : 1;
+  const a = v.map((_, i) => dir * (i === 0 ? v[1] - v[0] : i === m - 1 ? v[m - 1] - v[m - 2] : (v[i + 1] - v[i - 1]) / 2) * FC_FS), F = a.map(x => mass * (x + FC_G));
+  const pk = F.indexOf(Math.max(...F));
+  return { t, v, a, F, mode, n, T, dir, pk, fmax: F[pk], fmean: F.reduce((x, y) => x + y, 0) / m, tpk: t[pk] * 1000, pmax: Math.max(...F.map((f, i) => f * v[i])), weight: mass * FC_G };
+}
+const fcBody = () => Number(athletes.find(a => a.id === $('athSel').value)?.weight) || 0;
+function fcMass() {   // kg, o un texto con lo que falta
+  const pct = Number($('fcPct').value), { load, bw } = (!setOpen && fcFrozen) || { load: Number($('load').value) || 0, bw: fcBody() };
+  if (pct && !bw) return 'Falta el peso corporal del atleta: agrégalo en Más opciones → Atletas → Editar.';
+  return load + bw * pct / 100 || 'Escribe la «Carga (kg)» para calcular la fuerza.';
+}
+function fcCanvas(id, c, key, col, ref) {
+  const [g, W, H] = cv3($(id)), T = themeCol(), L = 52, R = 14, top = 14, bot = 24, y = c[key], n = y.length;
+  g.clearRect(0, 0, W, H);
+  let lo = Math.min(0, ...y), hi = Math.max(ref || 0, ...y) * 1.08; if (lo < 0) lo *= 1.08;
+  const X = i => L + (W - L - R) * i / (n - 1), Y = v => top + (hi - v) / (hi - lo) * (H - top - bot), nice = s => { const p = 10 ** Math.floor(Math.log10(s)); return [1, 2, 5, 10].map(q => q * p).find(q => q >= s); };
+  g.font = '600 12px system-ui'; g.lineWidth = 1; g.textAlign = 'right';
+  const sy = nice((hi - lo) / (H > 180 ? 5 : 3)); for (let i = Math.ceil(lo / sy); i * sy <= hi; i++) { const q = Y(i * sy); g.strokeStyle = T.line; g.beginPath(); g.moveTo(L, q); g.lineTo(W - R, q); g.stroke(); g.fillStyle = T.mut; g.fillText((i * sy).toLocaleString('es-CL', { maximumFractionDigits: 2 }), L - 8, q + 4); }
+  const t0 = c.t[0], t1 = c.t[n - 1], st = nice((t1 - t0) * 1000 / 6); g.textAlign = 'center';
+  for (let i = Math.ceil(t0 * 1000 / st); i * st <= t1 * 1000; i++) { const x = X((i * st / 1000 - t0) / (t1 - t0) * (n - 1)); if (x < W - 30) g.fillText(i * st + ' ms', Math.max(x, L + 14), H - 7); }
+  g.textAlign = 'left';
+  if (ref) { g.strokeStyle = T.mut; g.beginPath(); g.moveTo(L, Y(ref)); g.lineTo(W - R, Y(ref)); g.stroke(); }
+  g.strokeStyle = col; g.lineWidth = 3; g.lineJoin = 'round'; g.beginPath(); y.forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))); g.stroke();
+  if (ref) { g.fillStyle = T.tx; g.textAlign = 'right'; g.fillText('Peso: ' + Math.round(ref) + ' N', W - R, Y(ref) - 6); g.textAlign = 'left'; }
+  const dot = i => { g.fillStyle = T.deep; g.beginPath(); g.arc(X(i), Y(y[i]), 7, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(X(i), Y(y[i]), 5, 0, 7); g.fill(); };
+  if (fcHover != null) { const i = Math.min(n - 1, Math.round(fcHover * (n - 1))); g.strokeStyle = T.mut; g.lineWidth = 1; g.beginPath(); g.moveTo(X(i), top); g.lineTo(X(i), H - bot); g.stroke(); dot(i); }
+  else if (key === 'F') dot(c.pk);
+}
+let fcCur = null;
+function fcDraw() {
+  const sel = $('fcRep'); if (!sel) return;
+  if (fcSel && !reps.includes(fcSel)) fcSel = null;
+  const r = fcSel || reps.at(-1);
+  const opts = ['Última', ...reps.map((x, i) => (i + 1) + (x.type === 'eccentric' ? ' (exc)' : ''))].map((l, i) => `<option value="${i - 1}">${l}</option>`).join('');
+  if (sel.dataset.o !== opts) { sel.innerHTML = opts; sel.dataset.o = opts; }
+  sel.value = fcSel ? reps.indexOf(fcSel) : -1; sel.disabled = !reps.length;
+  $('fcCsv').disabled = !reps.some(x => x.vel);
+  const mass = fcMass(), c = !r ? { error: 'La curva aparece al terminar cada repetición.' } : typeof mass === 'string' ? { error: mass } : fcCurve(r, mass);
+  fcCur = c.error ? null : c; $('fcMsg').textContent = c.error || ''; $('fcBody').style.display = c.error ? 'none' : '';
+  if (c.error) return;
+  $('fcTiles').innerHTML = [[f0(c.fmax), 'Fuerza máxima (N)'], [f0(c.fmean), 'Fuerza media (N)'], [f0(c.tpk), 'Tiempo a fuerza máx. (ms)'], [f0(c.pmax), 'Potencia máxima (W)']].map(([b, s]) => `<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+  const T = themeCol(); fcCanvas('fcF', c, 'F', T.light ? '#E8461A' : '#FF5A1F', c.weight); fcCanvas('fcV', c, 'v', '#1E9BB0');
+  const i = fcHover == null ? null : Math.min(c.t.length - 1, Math.round(fcHover * (c.t.length - 1)));
+  $('fcRead').textContent = i == null ? `Masa: ${mass.toFixed(1)} kg · ${c.n} puntos del encoder, tomados por ${c.mode}` : `${Math.round(c.t[i] * 1000)} ms · ${Math.round(c.F[i])} N · ${c.v[i].toFixed(2)} m/s`;
+}
+$('fcRep').onchange = e => { fcSel = reps[Number(e.target.value)] || null; fcHover = null; fcDraw(); };
+$('fcPct').onchange = () => { localStorage.setItem('fcPct', $('fcPct').value); fcDraw(); };
+$('fcPct').value = localStorage.getItem('fcPct') || '0';
+$('load').addEventListener('input', () => fcDraw());
+['fcF', 'fcV'].forEach(id => { $(id).onpointermove = $(id).onpointerdown = e => { if (!fcCur) return; const b = $(id).getBoundingClientRect(); fcHover = Math.max(0, Math.min(1, (e.clientX - b.left - 52) / (b.width - 66))); fcDraw(); };
+  $(id).onpointerleave = () => { fcHover = null; fcDraw(); }; });
+// Lo que se guarda de cada repetición: los resultados de fuerza, no la lista completa (llenaría la memoria de la tablet)
+function fcForSave(r, mass) { const { vel, ...o } = r, c = typeof mass === 'number' ? fcCurve(r, mass) : { error: 1 };
+  return c.error ? o : { ...o, fmax: Math.round(c.fmax), fmean: Math.round(c.fmean), pmax: Math.round(c.pmax), mass: Math.round(mass * 10) / 10 }; }
+$('fcCsv').onclick = () => {
+  const mass = fcMass(), rows = [['rep', 'tipo', 'dato', 'i', 't_ms', 'velocidad', 'aceleracion_m_s2', 'fuerza_N', 'masa_kg', 'mv_encoder', 'pv_encoder', 'recorrido_cm', 'acel_pico_encoder']];
+  reps.forEach((r, k) => { const x = [r.mv, r.pv, r.rom, r.pacc], m = typeof mass === 'number' ? mass : '';
+    (r.vel || []).forEach((v, i) => rows.push([k + 1, r.type, 'crudo', i + 1, '', v, '', '', m, ...x]));
+    const c = m ? fcCurve(r, m) : { error: 1 }; if (!c.error) c.t.forEach((t, i) => rows.push([k + 1, r.type, 'curva', i + 1, (t * 1000).toFixed(1), c.v[i].toFixed(4), c.a[i].toFixed(3), c.F[i].toFixed(1), m, ...x])); });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' }));
+  a.download = 'curva-fuerza-' + new Date().toISOString().slice(0, 19).replace(/:/g, '-') + '.csv'; a.click();
+};
 
 // ---- Métricas configurables ----
 const METRICS = [
@@ -599,6 +709,7 @@ function prism(g, x, y, w, h, dx, dy, c1, c2) {   // barra 3D: frente, techo y c
   const gl = g.createLinearGradient(x, 0, x + w, 0); gl.addColorStop(0, 'rgba(255,255,255,.28)'); gl.addColorStop(.35, 'rgba(255,255,255,0)'); g.fillStyle = gl; g.fillRect(x, y, w, h);
 }
 function draw() {
+  fcDraw();
   const cv = $('plot'); if (!cv) return; const [g, W, H] = cv3(cv), T = themeCol(), c = con().filter(r => r.mpv != null);
   const floorY = H - 30, depth = 26; stage(g, W, H, T, floorY, depth);
   if (!c.length) { g.fillStyle = T.mut; g.font = '600 15px system-ui'; g.fillText('Las repeticiones aparecerán aquí', 24, 34); return; }
@@ -630,13 +741,13 @@ $('btnStart').onclick = async () => {
 $('btnStop').onclick = () => stopSet();
 async function stopSet() { await api('stop'); finishSet(); }
 function finishSet() {
-  if (!setOpen) return; setOpen = false;
+  if (!setOpen) return; const mass = fcMass(); fcFrozen = typeof mass === 'number' ? { load: Number($('load').value) || 0, bw: fcBody() } : null; setOpen = false;
   while (reps.length && reps.at(-1).type !== 'concentric') reps.pop();   // la caída final (sin salto después) no cuenta
   render();
   const c = con(), m = c.map(r => r.mpv).filter(x => x != null);
   if (c.length) {
     const h = { n: setNo, ex: $('exercise').value || '—', load: $('load').value, reps: c.length,
-      best: Math.max(...m), mean: m.reduce((a, b) => a + b, 0) / m.length, loss: lossOf(), metric: $('fatMetric').value, detail: reps.slice() };
+      best: Math.max(...m), mean: m.reduce((a, b) => a + b, 0) / m.length, loss: lossOf(), metric: $('fatMetric').value, detail: reps.map(r => fcForSave(r, mass)) };
     history.push(h); rmOnSet(h.load, c);
     const ath = athletes.find(a => a.id === $('athSel').value);
     fetch('/api/sets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
@@ -716,6 +827,7 @@ function exMark() { const k = exFind(); $('btnExDel').style.display = k ? '' : '
 function exApply() { const k = exFind(); exMark(); if (!k) return; const e = EX[k];
   $('rom').value = e.rom; $('romMax').value = e.romMax || ''; $('lossStop').value = e.lossStop;
   if (e.fatMetric) { $('fatMetric').value = e.fatMetric; $('fatMetric').dispatchEvent(new Event('change')); }
+  if (e.bodyPct != null && !setOpen) { $('fcPct').value = e.bodyPct; localStorage.setItem('fcPct', e.bodyPct); }
   if (e.phase) { $('phase').value = e.phase; $('phase').dispatchEvent(new Event('change')); }
   if (e.shown && e.shown.length) { shown = e.shown.slice(); localStorage.setItem('shownMetrics', JSON.stringify(shown)); buildChecks(); }
   ['rom', 'romMax', 'lossStop'].forEach(id => localStorage.setItem('set:' + id, $(id).value)); render(); }
@@ -725,7 +837,7 @@ $('exercise').addEventListener('input', exApply);
 $('exercise').addEventListener('change', exApply);
 $('btnExSave').onclick = async () => { const name = $('exercise').value.trim(); if (!name) { alert('Escribe primero el nombre del ejercicio (arriba, en «Ejercicio»).'); $('exercise').focus(); return; }
   const [a, b] = romRange(); const k = exFind() || name;
-  EX[k] = { rom: a || 20, romMax: b || null, fatMetric: $('fatMetric').value, phase: PH(), lossStop: Number($('lossStop').value) || 20, shown: shown.slice() };
+  EX[k] = { rom: a || 20, romMax: b || null, fatMetric: $('fatMetric').value, phase: PH(), lossStop: Number($('lossStop').value) || 20, bodyPct: Number($('fcPct').value), shown: shown.slice() };
   await exPut(); $('exInfo').textContent = '✓ Guardado: ' + k; setTimeout(exMark, 1500); };
 $('btnExDel').onclick = async () => { const k = exFind(); if (!k || !confirm('¿Borrar el ejercicio «' + k + '»? (las series ya hechas no se borran)')) return; delete EX[k]; await exPut(); };
 localStorage.setItem('lastExercise', localStorage.getItem('lastExercise') || '');
