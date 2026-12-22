@@ -138,37 +138,42 @@
   #intro .fig img { width:100%; display:block; mix-blend-mode:multiply; -webkit-mask-image:radial-gradient(ellipse 62% 58% at 50% 48%,#000 70%,transparent 100%); mask-image:radial-gradient(ellipse 62% 58% at 50% 48%,#000 70%,transparent 100%); }
   .homehead img { width:84px; mix-blend-mode:multiply; border-radius:10px; }
   body:not(.light) .homehead img { mix-blend-mode:normal; }
-  #fatPop { position:fixed; inset:0; z-index:90; display:grid; place-items:center; background:rgba(14,19,38,.82); backdrop-filter:blur(4px); }
-  #fatPop[hidden] { display:none; }
-  #fatPop .fp-in { width:min(78vw,420px); border-radius:22px; overflow:hidden; background:var(--navy); box-shadow:0 30px 60px -20px rgba(0,0,0,.6); border:3px solid var(--flame);
-    animation:fp-pop .35s cubic-bezier(.2,.9,.3,1.3) both; }
-  #fatPop video { width:100%; display:block; max-height:62vh; object-fit:cover; }
-  #fatPop .fp-row { display:flex; align-items:center; justify-content:center; gap:3vw; width:100%; padding:2vw; }
-  #fatPop .fp-in[hidden] { display:none; }
-  #fatPop:has(.fp-in:not([hidden])) #gBox { width:min(46vw,560px); }
-  #gBox { position:relative; width:min(86vw,760px); aspect-ratio:1.25; animation:fp-pop .3s cubic-bezier(.2,.9,.3,1.3) both; }
-  #gBox { background:radial-gradient(120% 90% at 50% 40%, #2A3866 0%, #1F2A4A 45%, #121933 100%); border-radius:32px; box-shadow:0 40px 80px -30px rgba(0,0,0,.7), inset 0 0 0 2px rgba(240,160,0,.25); }
+  /* Escenario al centro: mitad velocímetro, mitad personaje. Solo transform/opacity para que vaya fluido */
+  #fatPop { position:fixed; inset:0; z-index:90; background:rgba(12,17,34,.93); visibility:hidden; opacity:0; transition:opacity .16s ease, visibility 0s .16s; }
+  #fatPop.on { visibility:visible; opacity:1; transition:opacity .12s ease; }
+  #fatPop .fp-row { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; gap:2.5vw; padding:3vh 3vw; }
+  #gBox { position:relative; flex:none; width:min(86vw,118vh); aspect-ratio:1.25; border-radius:32px; contain:layout paint;
+    background:radial-gradient(120% 90% at 50% 40%, #2A3866 0%, #1F2A4A 45%, #121933 100%); box-shadow:inset 0 0 0 2px rgba(240,160,0,.25); }
+  #fatPop.clip #gBox { width:46vw; height:84vh; aspect-ratio:auto; }
+  #fatPop.pop #gBox { animation:fp-pop .28s cubic-bezier(.2,.9,.3,1.25) both; }
   #gBox canvas { position:absolute; inset:0; width:100% !important; height:100% !important; background:none !important; border:0 !important; box-shadow:none !important; border-radius:0 !important; margin:0 !important; }
-  #gBox .g-num { position:absolute; left:0; right:0; top:54%; text-align:center; color:#fff; line-height:1; text-shadow:0 6px 30px rgba(0,0,0,.5); }
-  #gBox .g-num b { font-size:clamp(64px,13vw,190px); font-weight:900; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
-  #fatPop:has(.fp-in:not([hidden])) #gBox .g-num b { font-size:clamp(48px,8vw,130px); }
-  #gBox .g-num span { display:block; font-size:clamp(16px,2.2vw,30px); font-weight:700; opacity:.8; margin-top:4px; }
-  #gBox .g-lbl { position:absolute; left:0; right:0; top:34%; text-align:center; color:#F0A000; font-weight:900; font-size:clamp(16px,2.4vw,34px); letter-spacing:.04em; }
-  #gBox .g-sub { position:absolute; left:0; right:0; bottom:4%; text-align:center; color:#fff; font-weight:800; font-size:clamp(18px,2.6vw,38px); }
+  #gBox .g-num { position:absolute; left:0; right:0; top:54%; text-align:center; color:#fff; line-height:1; }
+  #gBox .g-num b { font-size:clamp(64px,12vw,190px); font-weight:900; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+  #fatPop.clip #gBox .g-num b { font-size:clamp(48px,7.5vw,140px); }
+  #gBox .g-num span { display:block; font-size:clamp(16px,2vw,30px); font-weight:700; opacity:.8; margin-top:4px; }
+  #gBox .g-lbl { position:absolute; left:0; right:0; top:36%; text-align:center; color:#F0A000; font-weight:900; font-size:clamp(15px,2.1vw,32px); letter-spacing:.04em; }
+  #gBox .g-sub { position:absolute; left:0; right:0; bottom:5%; text-align:center; color:#fff; font-weight:800; font-size:clamp(17px,2.3vw,36px); }
   #gBox .g-sub.bad { color:#FF5A1F; } #gBox .g-sub.best { color:#5FE0F0; }
-  #fatPop .fp-vid { position:relative; }
-  #fatPop .fp-cap { position:absolute; left:6%; right:6%; bottom:6%; text-align:center; color:#fff; font-weight:900; font-size:clamp(22px,3.4vw,44px); line-height:1.1;
-    text-shadow:0 0 6px #000, 0 3px 0 #000, 0 0 18px rgba(0,0,0,.8); -webkit-text-stroke:1px #000; }
-  #fatPop.best .fp-in { border-color:#1E9BB0; } #fatPop.best .fp-tx { background:linear-gradient(100deg,#1E9BB0,#1F2A4A); }
-  #fatPop .fp-tx { padding:12px 16px; color:#fff; display:flex; justify-content:space-between; align-items:baseline; gap:10px; background:var(--hot); }
-  #fatPop .fp-tx b { font-size:26px; font-weight:900; } #fatPop .fp-tx span { font-weight:700; }
-  @keyframes fp-pop { from { transform:scale(.6) rotate(-4deg); opacity:0; } to { transform:none; opacity:1; } }
+  /* tarjeta del clip: siempre dibujada (fuera de pantalla) para que el video arranque sin tironeo */
+  #clipCard { position:absolute; left:-300vw; top:8vh; width:46vw; height:84vh; display:flex; flex-direction:column; border-radius:24px; background:#0E1326;
+    border:3px solid var(--flame); opacity:0; transform:translateX(24px); }
+  #fatPop.clip #clipCard { position:relative; left:auto; top:auto; }
+  #fatPop.clip #clipCard.show { opacity:1; transform:none; transition:opacity .18s ease-out, transform .22s ease-out; }
+  #fatPop.best #clipCard { border-color:#1E9BB0; }
+  #clipCard .fp-vid { position:relative; flex:1; min-height:0; }
+  #clipCard video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:center 30%; border-radius:21px 21px 0 0; display:block; }
+  #clipCard .fp-cap { position:absolute; left:5%; right:5%; bottom:5%; text-align:center; color:#fff; font-weight:900; font-size:clamp(24px,3.4vw,52px); line-height:1.08;
+    text-shadow:0 0 4px #000, 0 3px 0 #000, 0 0 14px rgba(0,0,0,.85); will-change:transform; }
+  #clipCard .fp-tx { flex:none; padding:12px 18px; color:#fff; display:flex; justify-content:space-between; align-items:baseline; gap:10px; background:var(--hot); border-radius:0 0 21px 21px; }
+  #fatPop.best #clipCard .fp-tx { background:linear-gradient(100deg,#1E9BB0,#1F2A4A); }
+  #clipCard .fp-tx b { font-size:clamp(20px,2.4vw,34px); font-weight:900; } #clipCard .fp-tx span { font-weight:700; font-size:clamp(14px,1.6vw,22px); }
+  @keyframes fp-pop { from { transform:scale(.82); opacity:.4; } to { transform:none; opacity:1; } }
 </style>
 </head>
 <body>
-<div id="fatPop" hidden><div class="fp-row">
-  <div id="gBox"><canvas id="gauge"></canvas><div class="g-num"><b id="gVal">—</b><span id="gUnit"></span></div><div class="g-lbl" id="gLbl"></div><div class="g-sub" id="gSub"></div></div>
-  <!--clips--><div class="fp-in" id="clipCard" hidden><div class="fp-vid"><video id="fatVid" src="media/soyotro.mp4" playsinline preload="auto"></video><video id="bestVid" src="media/nau.mp4" playsinline preload="auto"></video><div class="fp-cap" id="fpCap"></div></div>
+<div id="fatPop" aria-live="polite"><div class="fp-row">
+  <div id="gBox"><canvas id="gauge"></canvas><div class="g-lbl" id="gLbl"></div><div class="g-num"><b id="gVal">—</b><span id="gUnit"></span></div><div class="g-sub" id="gSub"></div></div>
+  <!--clips--><div id="clipCard"><div class="fp-vid"><video id="fatVid" src="media/soyotro.mp4" playsinline preload="auto"></video><video id="bestVid" src="media/nau.mp4" playsinline preload="auto"></video><div class="fp-cap" id="fpCap"></div></div>
   <div class="fp-tx"><b id="fatTx">Fatiga</b><span id="fatSub">Termina la serie</span></div></div><!--/clips-->
 </div></div>
 <div id="intro" role="img" aria-label="Human Track">
@@ -342,65 +347,95 @@
 const $ = id => document.getElementById(id);
 let lastEcc = null, muted = localStorage.getItem('muted') === '1', fatShown = false;
 // Clip «soy otro» cuando la serie marca fatiga (una vez por serie; con sonido salvo que esté silenciado)
-// ---- Escenario al centro: velocímetro de la métrica elegida + clip (fatiga / mejor repetición) ----
+// ---- Escenario al centro: velocímetro (mitad izquierda) + personaje (mitad derecha) ----
 const CAPS = { fatVid: [[0, 'A tu hijo te lo cambiaron…'], [1.75, '¡Soy otro!']], bestVid: [[0, '¡ÑAU!']] };
 const G_MAX = { mpv: 1.5, mv: 1.5, pv: 3, ai: 30, pacc: 30, macc: 15 };
-let stageT = null, gAnim = null;
-function stageHide() { const pop = $('fatPop'); if (pop) pop.hidden = true; ['fatVid', 'bestVid'].forEach(id => $(id)?.pause()); clearTimeout(stageT); }
-function stageShow(ms) { const pop = $('fatPop'); pop.hidden = false; pop.onclick = stageHide; clearTimeout(stageT); if (ms) stageT = setTimeout(stageHide, ms); }
-function drawGauge(val, max, frac, warn) {
-  const cv = $('gauge'), box = $('gBox'); if (!cv || !box) return;
-  const dpr = devicePixelRatio || 1, W = box.clientWidth, H = box.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
-  const g = cv.getContext('2d'); g.scale(dpr, dpr);
-  const cx = W / 2, cy = H * .6, R = Math.min(W / 2, H * .6) * .85, a0 = Math.PI * .8, a1 = Math.PI * 2.2, aOf = t => a0 + (a1 - a0) * t;
-  g.lineCap = 'round';
-  g.lineWidth = R * .13; g.strokeStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.arc(cx, cy, R, a0, a1); g.stroke();
-  const gr = g.createConicGradient ? g.createConicGradient(a0 - .05, cx, cy) : null;
-  if (gr) { gr.addColorStop(0, '#1E9BB0'); gr.addColorStop(.35, '#F0A000'); gr.addColorStop(.62, '#FF5A1F'); gr.addColorStop(1, '#FF5A1F'); }
-  g.strokeStyle = gr || '#F0A000'; g.shadowColor = warn ? '#FF5A1F' : '#F0A000'; g.shadowBlur = R * .12;
-  g.beginPath(); g.arc(cx, cy, R, a0, aOf(Math.max(.002, Math.min(1, frac)))); g.stroke(); g.shadowBlur = 0;
+const G_UNIT = { mpv: 'm/s', mv: 'm/s', pv: 'm/s', ai: 'm/s²', pacc: 'm/s²', macc: 'm/s²' };
+let stageT = null, gAnim = 0, clipBusy = false, clipNext = null, lastRepAt = 0;
+const stageEl = () => $('fatPop');
+function stageHide() { const st = stageEl(); st.classList.remove('on'); clearTimeout(stageT);
+  setTimeout(() => { if (!st.classList.contains('on')) { st.classList.remove('clip', 'best'); $('clipCard')?.classList.remove('show'); } }, 200); }
+function stageHideLater(ms) { clearTimeout(stageT); stageT = setTimeout(() => { if (!clipBusy) stageHide(); }, ms); }
+// Calienta los videos una vez (decodifica el primer cuadro) para que después arranquen al instante
+let warmed = false;
+function warmClips() { if (warmed) return; warmed = true;
+  ['fatVid', 'bestVid'].forEach(id => { const v = $(id); if (!v) return; v.muted = true;
+    v.play().then(() => setTimeout(() => { if (!clipBusy) { v.pause(); v.currentTime = 0; } }, 120)).catch(() => { warmed = false; }); }); }
+setTimeout(warmClips, 3600); addEventListener('pointerdown', warmClips, { once: true });
+// Velocímetro: la parte fija se dibuja una vez; en la animación solo se mueven el arco y la aguja
+let gCache = null;
+function gaugeSetup(max) {
+  const cv = $('gauge'), box = $('gBox'), dpr = Math.min(devicePixelRatio || 1, 2), W = box.clientWidth, H = box.clientHeight;
+  if (!W || !H) return null;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const key = W + 'x' + H + ':' + max; if (gCache && gCache.key === key) return gCache;
+  const cx = W / 2, cy = H * .6, R = Math.min(W / 2, H * .6) * .85, a0 = Math.PI * .8, a1 = Math.PI * 2.2;
+  const st = document.createElement('canvas'); st.width = cv.width; st.height = cv.height; const g = st.getContext('2d'); g.scale(dpr, dpr);
+  const aOf = t => a0 + (a1 - a0) * t;
+  g.lineCap = 'round'; g.lineWidth = R * .13; g.strokeStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.arc(cx, cy, R, a0, a1); g.stroke();
   g.strokeStyle = 'rgba(255,255,255,.55)'; g.fillStyle = 'rgba(255,255,255,.75)'; g.font = `700 ${Math.round(R * .085)}px "Avenir Next",Roboto,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (let k = 0; k <= 10; k++) { const a = aOf(k / 10), r1 = R * .78, r2 = R * (k % 2 ? .83 : .87);
     g.lineWidth = k % 2 ? 2 : 4; g.beginPath(); g.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); g.stroke();
     if (!(k % 2)) { const v = max * k / 10; g.fillText(v >= 10 ? v.toFixed(0) : v.toFixed(1), cx + Math.cos(a) * R * .66, cy + Math.sin(a) * R * .66); } }
-  const a = aOf(Math.min(1.04, frac)); g.strokeStyle = warn ? '#FF5A1F' : '#fff'; g.lineWidth = R * .035; g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 12;
+  const grad = g.createConicGradient ? g.createConicGradient(a0 - .05, cx, cy) : null;
+  if (grad) { grad.addColorStop(0, '#1E9BB0'); grad.addColorStop(.35, '#F0A000'); grad.addColorStop(.62, '#FF5A1F'); grad.addColorStop(1, '#FF5A1F'); }
+  return gCache = { key, cv, ctx: cv.getContext('2d'), st, dpr, cx, cy, R, aOf, grad };
+}
+function gaugeFrame(G, frac, warn) {
+  const { ctx: g, dpr, cx, cy, R, aOf } = G; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, G.cv.width, G.cv.height); g.drawImage(G.st, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const f = Math.max(.002, Math.min(1, frac)), a = aOf(Math.min(1.03, frac)); g.lineCap = 'round';
+  g.strokeStyle = warn ? 'rgba(255,90,31,.28)' : 'rgba(240,160,0,.22)'; g.lineWidth = R * .22; g.beginPath(); g.arc(cx, cy, R, aOf(0), aOf(f)); g.stroke();   // brillo (sin shadowBlur: es caro)
+  g.strokeStyle = G.grad || '#F0A000'; g.lineWidth = R * .13; g.beginPath(); g.arc(cx, cy, R, aOf(0), aOf(f)); g.stroke();
+  g.strokeStyle = warn ? '#FF5A1F' : '#fff'; g.lineWidth = R * .035;
   g.beginPath(); g.moveTo(cx - Math.cos(a) * R * .12, cy - Math.sin(a) * R * .12); g.lineTo(cx + Math.cos(a) * R * .74, cy + Math.sin(a) * R * .74); g.stroke();
-  g.shadowBlur = 0; g.fillStyle = '#1F2A4A'; g.strokeStyle = warn ? '#FF5A1F' : '#F0A000'; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, R * .07, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#1F2A4A'; g.strokeStyle = warn ? '#FF5A1F' : '#F0A000'; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, R * .07, 0, 7); g.fill(); g.stroke();
 }
 // Muestra la repetición al centro; kind: 'fat' | 'best' | null
 function showRep(r, kind, loss) {
   const k = $('fatMetric').value, v = metricVal(r);
   if (!$('bigNum').checked && !kind) return;
-  if (v == null && !kind) return;
-  const best = metricBest(r.type) || v || 1, max = Math.max(G_MAX[k] || 1, best * 1.2);
-  const unit = { mpv: 'm/s', mv: 'm/s', pv: 'm/s', ai: 'm/s²', pacc: 'm/s²', macc: 'm/s²' }[k] || '';
+  const st = stageEl(), best = metricBest(r.type) || v || 1, max = Math.max(G_MAX[k] || 1, best * 1.2);
   $('gLbl').textContent = METRIC_NAMES[k].toUpperCase() + (PH() !== 'c' ? ' · ' + (r.type === 'concentric' ? 'CONCÉNTRICA' : 'EXCÉNTRICA') : '');
-  $('gUnit').textContent = unit; $('gVal').textContent = v == null ? '—' : v.toFixed(k === 'ai' || k === 'pacc' || k === 'macc' ? 1 : 2);
+  $('gUnit').textContent = G_UNIT[k] || ''; $('gVal').textContent = v == null ? '—' : v.toFixed(k === 'ai' || k === 'pacc' || k === 'macc' ? 1 : 2);
   const n = reps.filter(x => x.type === r.type).length, f = fatigueOf(r);
   const sub = $('gSub'); sub.className = 'g-sub' + (kind === 'fat' ? ' bad' : kind === 'best' ? ' best' : '');
   sub.textContent = 'Rep ' + n + (kind === 'best' ? ' · ¡Mejor de la serie!' : f != null && n > 1 ? ' · Fatiga ' + f.toFixed(0) + ' %' : '');
-  const card = $('clipCard'); if (card) card.hidden = true;
-  stageShow(kind ? 0 : 2600);
-  cancelAnimationFrame(gAnim); const t0 = performance.now(), target = v == null ? 0 : v / max, warn = kind === 'fat';
-  const step = t => { const p = Math.min(1, (t - t0) / 700), e = 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2);  // sube como revoluciones y rebota
-    drawGauge(v, max, target * e, warn); if (p < 1) gAnim = requestAnimationFrame(step); };
-  requestAnimationFrame(() => { drawGauge(v, max, 0, warn); gAnim = requestAnimationFrame(step); });
-  if (kind === 'fat') playClip('fatVid', 'Fatiga ' + loss.toFixed(0) + ' %', 'Termina la serie');
-  if (kind === 'best') playClip('bestVid', '¡Mejor repetición!', METRIC_NAMES[k] + ' ' + (v ?? 0).toFixed(2), true);
+  const hasClip = !!$('clipCard'), wantClip = kind && hasClip;
+  if (wantClip || clipBusy) st.classList.add('clip'); else { st.classList.remove('clip', 'best'); $('clipCard')?.classList.remove('show'); }
+  st.classList.remove('pop'); void st.offsetWidth; st.classList.add('on', 'pop');
+  lastRepAt = performance.now();
+  // aguja: sube como revoluciones y rebota (solo se redibuja la parte móvil)
+  cancelAnimationFrame(gAnim); const warn = kind === 'fat', target = v == null ? 0 : v / max;
+  requestAnimationFrame(() => { const G = gaugeSetup(max); if (!G) return; const t0 = performance.now();
+    const step = t => { const p = Math.min(1, (t - t0) / 650), e = 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2);
+      gaugeFrame(G, target * e, warn); if (p < 1) gAnim = requestAnimationFrame(step); };
+    gaugeFrame(G, 0, warn); gAnim = requestAnimationFrame(step); });
+  if (wantClip) {
+    const c = kind === 'fat' ? ['fatVid', 'Fatiga ' + loss.toFixed(0) + ' %', 'Termina la serie', false] : ['bestVid', '¡Mejor repetición!', METRIC_NAMES[k] + ' ' + (v ?? 0).toFixed(2), true];
+    if (clipBusy) clipNext = c; else playClip(...c);
+  } else if (!clipBusy) stageHideLater(kind ? 3000 : 2600);
 }
 function playClip(vidId, title, sub, best) {
-  const card = $('clipCard'), v = $(vidId);
-  if (!card || !v) { stageShow(3000); return; }
-  if (v.error) v.load();
-  ['fatVid', 'bestVid'].forEach(id => { const o = $(id); if (o) { o.style.display = id === vidId ? '' : 'none'; if (id !== vidId) o.pause(); } });
-  $('fatTx').textContent = title; $('fatSub').textContent = sub; $('fatPop').classList.toggle('best', !!best);
-  card.hidden = false; stageShow(0); v.muted = muted; v.volume = 1; v.currentTime = 0;
-  const caps = CAPS[vidId] || [], cap = $('fpCap'); cap.textContent = caps[0]?.[1] || '';
-  v.ontimeupdate = () => { const c = caps.filter(x => v.currentTime >= x[0]).at(-1); if (c) cap.textContent = c[1]; };
-  v.onended = () => { stageT = setTimeout(stageHide, 900); };
-  v.play().catch(() => { v.muted = true; v.play().catch(() => stageShow(3000)); });
-  stageT = setTimeout(stageHide, 7000);
+  const card = $('clipCard'), v = $(vidId), st = stageEl(); if (!card || !v) return;
+  clipBusy = true; clipNext = null; clearTimeout(stageT);
+  ['fatVid', 'bestVid'].forEach(id => { const o = $(id); if (o && id !== vidId) { o.style.visibility = 'hidden'; o.pause(); } });
+  v.style.visibility = ''; $('fatTx').textContent = title; $('fatSub').textContent = sub;
+  st.classList.toggle('best', !!best); st.classList.add('clip', 'on'); card.classList.remove('show');
+  const caps = CAPS[vidId] || [], cap = $('fpCap'); let ci = -1;
+  const capTick = () => { let i = -1; for (let j = 0; j < caps.length; j++) if (v.currentTime >= caps[j][0]) i = j; if (i !== ci) { ci = i; cap.textContent = i >= 0 ? caps[i][1] : ''; } };
+  capTick(); v.ontimeupdate = capTick;
+  // mostrar la tarjeta recién con el primer cuadro en movimiento (nunca un cuadro congelado)
+  const reveal = () => card.classList.add('show');
+  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(reveal); else v.addEventListener('playing', reveal, { once: true });
+  const finish = () => { clearTimeout(finish.t); v.onended = null; clipBusy = false;
+    if (clipNext) { const n = clipNext; clipNext = null; setTimeout(() => playClip(...n), 120); return; }
+    stageHideLater(700);   // se queda el último cuadro un instante y todo se desvanece junto (sin mitad vacía)
+    setTimeout(() => { if (!clipBusy) { v.pause(); v.currentTime = 0; } }, 400); };
+  v.onended = finish; finish.t = setTimeout(finish, 7000);
+  v.muted = muted; v.volume = 1; if (v.currentTime > 0.05) v.currentTime = 0;
+  v.play().catch(() => { v.muted = true; v.play().catch(finish); });
 }
+stageEl().addEventListener('click', () => { clipBusy = false; clipNext = null; ['fatVid', 'bestVid'].forEach(id => $(id)?.pause()); stageHide(); });
 // ¿Es la mejor repetición de su tipo en la serie? La primera siempre lo es; después, cada una que supere a todas las anteriores
 function isBest(r) {
   const v = metricVal(r); if (v == null) return false;

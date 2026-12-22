@@ -100,6 +100,8 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        // inspección por USB (adb) solo en tu versión personal, para medir la fluidez
+        try { getAssets().open("devtools").close(); WebView.setWebContentsDebuggingEnabled(true); } catch (Exception ignored) {}
         s.setAllowFileAccess(true);
         s.setTextZoom(100);
         web.setBackgroundColor(0xFF0F1115);

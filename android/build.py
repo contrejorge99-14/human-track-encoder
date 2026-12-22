@@ -82,6 +82,7 @@ def main():
     (OUT / "dex").mkdir()
     (OUT / "assets/index.html").write_text(build_html())
     (OUT / "assets/media").mkdir(exist_ok=True)
+    if not CLEAN: (OUT / "assets/devtools").write_text("1")
     if (ROOT / "media/intro.m4a").exists(): shutil.copy(ROOT / "media/intro.m4a", OUT / "assets/media/intro.m4a")
     if not CLEAN and (ROOT / "media/soyotro.mp4").exists():
         (OUT / "assets/media").mkdir(exist_ok=True)
@@ -90,7 +91,7 @@ def main():
 
     run(BT / "aapt2", "compile", "--dir", HERE / "res", "-o", OUT / "res.zip")
     run(BT / "aapt2", "link", "-I", JAR, "--manifest", HERE / "AndroidManifest.xml", "-A", OUT / "assets",
-        "--min-sdk-version", "23", "--target-sdk-version", "30", "--version-code", "16", "--version-name", "2.9",
+        "--min-sdk-version", "23", "--target-sdk-version", "30", "--version-code", "17", "--version-name", "3.0",
         "-o", OUT / "base.apk", OUT / "res.zip")
     srcs = [str(p) for p in (HERE / "src").rglob("*.java")]
     run(JDK / "javac", "-source", "8", "-target", "8", "-bootclasspath", f"{JAR}:{BT / 'core-lambda-stubs.jar'}", "-Xlint:-options", "-encoding", "UTF-8",
