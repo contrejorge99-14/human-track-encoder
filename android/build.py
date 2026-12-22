@@ -90,7 +90,7 @@ def main():
 
     run(BT / "aapt2", "compile", "--dir", HERE / "res", "-o", OUT / "res.zip")
     run(BT / "aapt2", "link", "-I", JAR, "--manifest", HERE / "AndroidManifest.xml", "-A", OUT / "assets",
-        "--min-sdk-version", "23", "--target-sdk-version", "30", "--version-code", "15", "--version-name", "2.8",
+        "--min-sdk-version", "23", "--target-sdk-version", "30", "--version-code", "16", "--version-name", "2.9",
         "-o", OUT / "base.apk", OUT / "res.zip")
     srcs = [str(p) for p in (HERE / "src").rglob("*.java")]
     run(JDK / "javac", "-source", "8", "-target", "8", "-bootclasspath", f"{JAR}:{BT / 'core-lambda-stubs.jar'}", "-Xlint:-options", "-encoding", "UTF-8",

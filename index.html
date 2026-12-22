@@ -401,12 +401,11 @@ function playClip(vidId, title, sub, best) {
   v.play().catch(() => { v.muted = true; v.play().catch(() => stageShow(3000)); });
   stageT = setTimeout(stageHide, 7000);
 }
-// ¿Es la mejor repetición de su tipo en la serie? (desde la 2.ª)
+// ¿Es la mejor repetición de su tipo en la serie? La primera siempre lo es; después, cada una que supere a todas las anteriores
 function isBest(r) {
-  const same = reps.filter(x => x.type === r.type); if (same.length < 2) return false;
   const v = metricVal(r); if (v == null) return false;
-  const prev = same.filter(x => x !== r).map(metricVal).filter(x => x != null);
-  return prev.length > 0 && v > Math.max(...prev);
+  const prev = reps.filter(x => x.type === r.type && x !== r).map(metricVal).filter(x => x != null);
+  return !prev.length || v > Math.max(...prev);
 }
 let setOpen = false, connected = false, reps = [], history = [], setNo = 0;
 
